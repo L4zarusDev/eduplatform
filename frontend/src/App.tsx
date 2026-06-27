@@ -1,5 +1,5 @@
-function App() {
-  return <h1>EduPlatform</h1>;
-}
+import AppRouter from "./routes/AppRouter";
 
-export default App;
+export default function App() {
+  return <AppRouter />;
+}
