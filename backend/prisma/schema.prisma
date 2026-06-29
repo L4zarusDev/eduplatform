@@ -1,13 +1,93 @@
-// This is your Prisma schema file,
-// learn more about it in the docs: https://pris.ly/d/prisma-schema
-
-// Get a free hosted Postgres database in seconds: `npx create-db`
-
 generator client {
-  provider = "prisma-client"
-  output   = "../generated/prisma"
+  provider = "prisma-client-js"
 }
 
 datasource db {
   provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role { 
+  ADMIN
+  STUDENT
+  TEACHER
+}
+
+enum PaymentStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+model User {
+  id           String       @id @default(cuid())
+  name         String
+  email        String       @unique
+  password     String
+  role         Role         @default(STUDENT)
+
+  enrollments  Enrollment[]
+  payments     Payment[]
+  courses      Course[]     @relation("TeacherCourses")
+
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+}
+
+model Course {
+  id           String       @id @default(cuid())
+  title        String
+  description  String
+  price        Float
+  thumbnail    String?
+
+  teacherId    String?
+  teacher       User?       @relation("TeacherCourses", fields: [teacherId], references: [id])
+
+  lessons      Lesson[]
+  enrollments  Enrollment[]
+
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+}
+
+model Lesson {
+  id          String    @id @default(cuid())
+  title       String
+  description String?
+  videoUrl    String?
+  pdfUrl      String?
+
+  courseId    String
+  course      Course    @relation(fields: [courseId], references: [id], onDelete: Cascade)
+
+  createdAt   DateTime @default(now())
+}
+
+model Enrollment {
+  id          String   @id @default(cuid())
+
+  userId      String
+  courseId    String
+
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  course      Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+
+  createdAt   DateTime @default(now())
+
+  @@unique([userId, courseId])
+}
+
+model Payment {
+  id            String         @id @default(cuid())
+
+  amount        Float
+  receiptUrl    String?
+
+  status        PaymentStatus  @default(PENDING)
+
+  userId        String
+  user          User           @relation(fields: [userId], references: [id])
+
+  createdAt     DateTime @default(now())
 }
